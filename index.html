@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12100e">
+<title>استوديو الصوت المصري — نص لصوت</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M4 9v6M8 6v12M12 3v18M16 7v10M20 10v4"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>استوديو الصوت المصري</h1>
+      <p>نص لصوت باللهجة المصرية — محرك حقيقي</p>
+    </div>
+  </div>
+  <div class="status" id="engineStatus" title="حالة المحرك">
+    <span class="dot" id="engineDot"></span>
+    <span id="engineText">بنتحقق من المحرك…</span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="single" role="tab">تحويل نص</button>
+  <button class="tab" data-tab="dialog" role="tab">حوار متعدد</button>
+  <button class="tab" data-tab="history" role="tab">السجل والدمج</button>
+</nav>
+
+<main>
+
+<!-- ================= تحويل نص ================= -->
+<section class="panel active" id="tab-single">
+
+  <div class="card">
+    <label class="card-head" for="text"><h2>النص</h2></label>
+    <textarea id="text" spellcheck="true" placeholder="اكتب النص بالمصري هنا… مثال: أهلاً بيكم في مصنع أولاد شبانة! الكحك والملبن والبسكوت، كله طازة وبإيدينا."></textarea>
+    <div class="meta">
+      <span id="charCount">٠ حرف</span>
+      <span class="dot-sep">•</span>
+      <span id="wordCount">٠ كلمة</span>
+      <span class="spacer"></span>
+      <button class="ghost small" id="clearText" type="button">مسح</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>الصوت</h2>
+      <div class="head-actions">
+        <span class="pill" id="voiceCount"></span>
+        <button class="ghost small" id="previewBtn" type="button">▶ جرّب الصوت</button>
+      </div>
+    </div>
+    <input id="voiceSearch" class="search" type="search" placeholder="دوّر على صوت… دكتور، حكّاء، جد، مذيع">
+    <div class="chips" id="catChips"></div>
+    <div class="voice-grid" id="voiceGrid"></div>
+    <div class="selected-voice" id="selectedVoice"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>لوحة التحكم</h2>
+      <button class="ghost small" id="resetControls" type="button">إعادة ضبط</button>
+    </div>
+    <div class="presets" id="presets"></div>
+
+    <div class="controls">
+      <div class="ctrl">
+        <label for="c-speed">سرعة الكلام <b id="v-speed">طبيعية</b></label>
+        <input type="range" id="c-speed" min="1" max="5" step="1" value="3">
+      </div>
+      <div class="ctrl">
+        <label for="c-sharp">حدة الصوت <b id="v-sharp">طبيعية</b></label>
+        <input type="range" id="c-sharp" min="1" max="5" step="1" value="3">
+      </div>
+      <div class="ctrl">
+        <label for="c-register">طبقة الصوت <b id="v-register">طبيعية</b></label>
+        <input type="range" id="c-register" min="1" max="5" step="1" value="3">
+      </div>
+      <div class="ctrl">
+        <label for="c-expr">مستوى التعبير <b id="v-expr">طبيعي</b></label>
+        <input type="range" id="c-expr" min="1" max="5" step="1" value="3">
+      </div>
+      <div class="ctrl">
+        <label for="c-energy">درجة الحماس <b id="v-energy">متوسطة</b></label>
+        <input type="range" id="c-energy" min="1" max="5" step="1" value="3">
+      </div>
+      <div class="ctrl">
+        <label for="c-pause">وقفات بين الجمل <b id="v-pause">بدون</b></label>
+        <input type="range" id="c-pause" min="0" max="3" step="1" value="1">
+      </div>
+    </div>
+
+    <label class="switch">
+      <input type="checkbox" id="brandFix">
+      <span>تصحيح نطق «شبانة» تلقائيًا (بيكتبها <b>شَبَانَه</b>)</span>
+    </label>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="generate" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      حوّل النص لصوت
+    </button>
+    <div class="progress" id="progress" hidden>
+      <div class="bar"><i id="bar"></i></div>
+      <span id="progressText"></span>
+    </div>
+  </div>
+
+  <div class="card player" id="playerCard" hidden>
+    <div class="card-head">
+      <h2>النتيجة</h2>
+      <span class="pill" id="resultMeta"></span>
+    </div>
+    <audio id="player" controls preload="metadata"></audio>
+    <div class="dl-row">
+      <a class="btn dl" id="dlWav" download="voice.wav">تحميل WAV</a>
+      <button class="btn dl" id="dlMp3" type="button">تحميل MP3</button>
+      <button class="btn ghost" id="regenerate" type="button">إعادة التحويل</button>
+      <button class="btn ghost" id="saveToHistory" type="button">حفظ في السجل</button>
+    </div>
+  </div>
+
+  <p class="note">
+    المحرك: <b>Gemini 3.8 Flash TTS</b> — أصوات مصرية من مكتبة Google الصوتية.
+    الخطة المجانية، فممكن يظهر تباطؤ أو حد يومي في أوقات الزحمة.
+  </p>
+</section>
+
+<!-- ================= حوار متعدد ================= -->
+<section class="panel" id="tab-dialog">
+  <div class="card">
+    <div class="card-head">
+      <h2>شخصيات الحوار</h2>
+      <button class="ghost small" id="addLine" type="button">+ إضافة جملة</button>
+    </div>
+    <p class="hint">كل سطر = جملة شخصية. اختار صوت مستقل لكل شخصية، والتطبيق يركّب الحوار بفواصل طبيعية.</p>
+    <div id="dialogRows"></div>
+    <div class="dialog-extra">
+      <label for="d-gap">الفاصل بين المتحدثين <b id="v-gap">٠٫٤ ثانية</b></label>
+      <input type="range" id="d-gap" min="0" max="1200" step="100" value="400">
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="generateDialog" type="button">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      توليد الحوار
+    </button>
+    <div class="progress" id="dProgress" hidden>
+      <div class="bar"><i id="dBar"></i></div>
+      <span id="dProgressText"></span>
+    </div>
+  </div>
+
+  <div class="card player" id="dialogPlayerCard" hidden>
+    <div class="card-head"><h2>الحوار</h2><span class="pill" id="dialogMeta"></span></div>
+    <audio id="dialogPlayer" controls preload="metadata"></audio>
+    <div class="dl-row">
+      <a class="btn dl" id="dlDialogWav" download="dialogue.wav">تحميل WAV</a>
+      <button class="btn dl" id="dlDialogMp3" type="button">تحميل MP3</button>
+      <button class="btn ghost" id="saveDialog" type="button">حفظ في السجل</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= السجل ================= -->
+<section class="panel" id="tab-history">
+  <div class="card">
+    <div class="card-head">
+      <h2>السجل</h2>
+      <div class="head-actions">
+        <span class="pill" id="historyCount"></span>
+        <button class="ghost small" id="refreshHistory" type="button">تحديث</button>
+      </div>
+    </div>
+    <p class="hint">كل حاجة بتولّدها بتتخزن على جهازك بس (مش على أي سيرفر).</p>
+    <div id="historyList" class="history-list"></div>
+  </div>
+  <div class="actions">
+    <button class="primary" id="mergeSelected" type="button">دمج المحدد في ملف واحد</button>
+  </div>
+  <div class="card player" id="mergeCard" hidden>
+    <div class="card-head"><h2>الملف المدموج</h2><span class="pill" id="mergeMeta"></span></div>
+    <audio id="mergePlayer" controls preload="metadata"></audio>
+    <div class="dl-row">
+      <a class="btn dl" id="dlMergeWav" download="merged.wav">تحميل WAV</a>
+      <button class="btn dl" id="dlMergeMp3" type="button">تحميل MP3</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="voices.js"></script>
+<script src="lame.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

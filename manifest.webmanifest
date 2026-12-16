@@ -1,0 +1,16 @@
+{
+  "name": "استوديو الصوت المصري",
+  "short_name": "استوديو الصوت",
+  "description": "تحويل النص لصوت باللهجة المصرية — أصوات متعددة، تحكم كامل، وحوار بين شخصيات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f0d0b",
+  "theme_color": "#12100e",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
