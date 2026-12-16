@@ -140,16 +140,37 @@ function chunkText(text, max = 1100) {
 }
 
 async function synthTurn(text, voiceId, style) {
+  const v = voiceById(voiceId);
+  const gender = v && v.gender ? v.gender : 'male';
   const data = await apiCall('/api/tts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: 'gemini-3.8-flash-tts',
       language: 'ar-EG',
-      turns: [{ text, voice: voiceId, style }]
+      turns: [{ text, voice: voiceId, style, gender }]
     })
   });
-  return b64ToBytes(data.audio);
+  state.lastEngine = { engine: data.engine || 'gemini', model: data.model || '' };
+  return { bytes: b64ToBytes(data.audio), mime: data.mime || 'audio/wav' };
+}
+
+/* any engine output (wav or mp3) -> 16-bit mono PCM + sample rate */
+let audioCtx = null;
+async function toPcm(res) {
+  if (!res.mime || res.mime.indexOf('wav') !== -1) {
+    const w = parseWav(res.bytes);
+    return { pcm: w.pcm, rate: w.sampleRate };
+  }
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = res.bytes.buffer.slice(res.bytes.byteOffset, res.bytes.byteOffset + res.bytes.byteLength);
+  const decoded = await audioCtx.decodeAudioData(buf);
+  const ch = decoded.getChannelData(0);
+  const pcm = new Int16Array(ch.length);
+  for (let i = 0; i < ch.length; i++) {
+    const v = Math.max(-1, Math.min(1, ch[i]));
+    pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+  }
+  return { pcm, rate: decoded.sampleRate };
 }
 
 /* ---------------- WAV utils ---------------- */
@@ -412,10 +433,10 @@ async function generateSingle() {
     const pcms = [];
     let rate = 24000;
     for (let i = 0; i < chunks.length; i++) {
-      const bytes = await synthTurn(chunks[i], state.voiceId, style);
-      const wav = parseWav(bytes);
-      rate = wav.sampleRate;
-      pcms.push(wav.pcm);
+      const res = await synthTurn(chunks[i], state.voiceId, style);
+      const conv = await toPcm(res);
+      rate = conv.rate;
+      pcms.push(conv.pcm);
       setProgress('#progress', '#bar', '#progressText', i + 1, chunks.length);
     }
     const pcm = concatPcm(pcms, rate, chunks.length > 1 ? 0.18 : 0);
@@ -427,7 +448,8 @@ async function generateSingle() {
     };
     $('#player').src = URL.createObjectURL(blob);
     $('#playerCard').hidden = false;
-    $('#resultMeta').textContent = `${fmtTime(duration)} • ${v ? v.name : ''} • ${arNum(raw.length)} حرف`;
+    const eng = state.lastEngine ? (state.lastEngine.engine === 'fish' ? 'Fish Audio' : 'Gemini') : '';
+    $('#resultMeta').textContent = `${fmtTime(duration)} • ${v ? v.name : ''} • ${arNum(raw.length)} حرف${eng ? ' • ' + eng : ''}`;
     $('#dlWav').href = URL.createObjectURL(blob);
     $('#dlWav').download = `voice-${Date.now()}.wav`;
     $('#playerCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -458,9 +480,9 @@ async function previewVoice() {
   const btn = $('#previewBtn');
   btn.disabled = true; btn.textContent = '…جاري التجربة';
   try {
-    const bytes = await synthTurn(SAMPLE_TEXT, state.voiceId, buildStyle(state.controls));
-    const wav = parseWav(bytes);
-    const blob = makeWav(wav.pcm, wav.sampleRate);
+    const res = await synthTurn(SAMPLE_TEXT, state.voiceId, buildStyle(state.controls));
+    const conv = await toPcm(res);
+    const blob = makeWav(conv.pcm, conv.rate);
     await idbPut('previews', { id: key, blob, at: Date.now() });
     const a = new Audio(URL.createObjectURL(blob));
     a.play();
@@ -647,10 +669,10 @@ async function generateDialog() {
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
       const t = applyPauses(fixBrand(r.text), state.controls.pause);
-      const bytes = await synthTurn(t, r.voice, style);
-      const wav = parseWav(bytes);
-      rate = wav.sampleRate;
-      pcms.push(wav.pcm);
+      const res = await synthTurn(t, r.voice, style);
+      const conv = await toPcm(res);
+      rate = conv.rate;
+      pcms.push(conv.pcm);
       setProgress('#dProgress', '#dBar', '#dProgressText', i + 1, rows.length);
     }
     const pcm = concatPcm(pcms, rate, gapSec);
