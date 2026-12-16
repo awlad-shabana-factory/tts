@@ -101,7 +101,7 @@ const VOICES = [
  },
  {
   "id": "ar-eg-assistant-12",
-  "name": "أم — Voice is comforting someone who is stressed.",
+  "name": "أم — حنين ومطمّن",
   "desc": "ست، 34 سنة — حنين ومطمّن",
   "cat": "نساء",
   "gender": "female",
@@ -155,7 +155,7 @@ const VOICES = [
  },
  {
   "id": "ar-eg-assistant-9",
-  "name": "جد — Voice is comforting someone who is stressed.",
+  "name": "جد — حنين ومطمّن",
   "desc": "راجل، 69 سنة — حنين ومطمّن",
   "cat": "كبار السن",
   "gender": "male",
@@ -614,7 +614,7 @@ const VOICES = [
  },
  {
   "id": "ar-eg-techagent-12",
-  "name": "دعم فني — Tone is conversational, slightly dry humor, and warm",
+  "name": "دعم فني — كلام ودّي وفيه خفة دم",
   "desc": "راجل، 26 سنة — كلام ودّي وفيه خفة دم",
   "cat": "شباب",
   "gender": "male",
